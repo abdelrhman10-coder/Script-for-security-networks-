@@ -1,0 +1,817 @@
+import { useState, useEffect, useRef } from "react";
+
+const style = `
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;600;700&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #050a0f;
+    color: #00e5ff;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .scanner-root {
+    min-height: 100vh;
+    background: #050a0f;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0,229,255,0.08) 0%, transparent 60%),
+      repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(0,229,255,0.03) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(0,229,255,0.03) 40px);
+    padding: 24px;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    border-bottom: 1px solid rgba(0,229,255,0.15);
+    padding-bottom: 20px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 42px; height: 42px;
+    border: 2px solid #00e5ff;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px;
+    box-shadow: 0 0 16px rgba(0,229,255,0.4), inset 0 0 12px rgba(0,229,255,0.1);
+    animation: pulse-glow 2.5s ease-in-out infinite;
+  }
+
+  @keyframes pulse-glow {
+    0%, 100% { box-shadow: 0 0 16px rgba(0,229,255,0.4), inset 0 0 12px rgba(0,229,255,0.1); }
+    50% { box-shadow: 0 0 28px rgba(0,229,255,0.7), inset 0 0 20px rgba(0,229,255,0.2); }
+  }
+
+  .logo-text h1 {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: #00e5ff;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .logo-text p {
+    font-size: 10px;
+    color: rgba(0,229,255,0.5);
+    letter-spacing: 2px;
+  }
+
+  .status-bar {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #00ff88;
+    box-shadow: 0 0 8px #00ff88;
+    animation: blink 1.2s step-end infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; } 50% { opacity: 0.2; }
+  }
+
+  .status-text {
+    font-size: 11px;
+    color: #00ff88;
+    letter-spacing: 1px;
+  }
+
+  .timestamp {
+    font-size: 11px;
+    color: rgba(0,229,255,0.4);
+  }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .input-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+    min-width: 200px;
+  }
+
+  .input-label {
+    font-size: 10px;
+    color: rgba(0,229,255,0.5);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .cyber-input {
+    background: rgba(0,229,255,0.04);
+    border: 1px solid rgba(0,229,255,0.2);
+    color: #00e5ff;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 13px;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .cyber-input:focus {
+    border-color: rgba(0,229,255,0.6);
+    box-shadow: 0 0 12px rgba(0,229,255,0.15);
+  }
+
+  .cyber-input::placeholder { color: rgba(0,229,255,0.25); }
+
+  .btn {
+    padding: 10px 22px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    align-self: flex-end;
+    height: 42px;
+  }
+
+  .btn-primary {
+    background: #00e5ff;
+    color: #050a0f;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  }
+
+  .btn-primary:hover {
+    background: #fff;
+    box-shadow: 0 0 20px rgba(0,229,255,0.5);
+  }
+
+  .btn-primary:disabled {
+    background: rgba(0,229,255,0.3);
+    cursor: not-allowed;
+  }
+
+  .btn-danger {
+    background: transparent;
+    color: #ff4444;
+    border: 1px solid #ff4444;
+    clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+  }
+
+  .btn-danger:hover { background: rgba(255,68,68,0.1); box-shadow: 0 0 16px rgba(255,68,68,0.3); }
+
+  /* Stats row */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    background: rgba(0,229,255,0.03);
+    border: 1px solid rgba(0,229,255,0.12);
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  }
+
+  .stat-card.cyan { --accent: #00e5ff; }
+  .stat-card.green { --accent: #00ff88; }
+  .stat-card.yellow { --accent: #ffd700; }
+  .stat-card.red { --accent: #ff4444; }
+
+  .stat-label {
+    font-size: 9px;
+    color: rgba(0,229,255,0.4);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .stat-card.cyan .stat-value { color: #00e5ff; }
+  .stat-card.green .stat-value { color: #00ff88; }
+  .stat-card.yellow .stat-value { color: #ffd700; }
+  .stat-card.red .stat-value { color: #ff4444; }
+
+  .stat-sub {
+    font-size: 10px;
+    color: rgba(0,229,255,0.3);
+    margin-top: 4px;
+  }
+
+  /* Main grid */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 20px;
+  }
+
+  /* Scan Progress */
+  .scan-progress {
+    background: rgba(0,229,255,0.03);
+    border: 1px solid rgba(0,229,255,0.12);
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .progress-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+
+  .progress-title {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: rgba(0,229,255,0.7);
+  }
+
+  .progress-pct {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: #00e5ff;
+  }
+
+  .progress-bar {
+    height: 6px;
+    background: rgba(0,229,255,0.08);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #003344, #00e5ff);
+    transition: width 0.3s ease;
+    position: relative;
+  }
+
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    right: 0; top: 0; bottom: 0;
+    width: 20px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.6));
+    animation: shimmer 0.8s linear infinite;
+  }
+
+  @keyframes shimmer { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+
+  .scan-log {
+    margin-top: 12px;
+    height: 80px;
+    overflow-y: auto;
+    background: rgba(0,0,0,0.3);
+    padding: 8px 10px;
+    font-size: 11px;
+    line-height: 1.8;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0,229,255,0.3) transparent;
+  }
+
+  .log-line { color: rgba(0,229,255,0.6); }
+  .log-line.warn { color: #ffd700; }
+  .log-line.error { color: #ff4444; }
+  .log-line.success { color: #00ff88; }
+
+  /* Results table */
+  .results-panel {
+    background: rgba(0,229,255,0.03);
+    border: 1px solid rgba(0,229,255,0.12);
+  }
+
+  .panel-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid rgba(0,229,255,0.1);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .panel-title {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: rgba(0,229,255,0.8);
+  }
+
+  .badge {
+    font-size: 11px;
+    padding: 2px 10px;
+    background: rgba(0,229,255,0.1);
+    border: 1px solid rgba(0,229,255,0.25);
+    color: #00e5ff;
+  }
+
+  .results-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+
+  .results-table th {
+    padding: 10px 14px;
+    text-align: left;
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: rgba(0,229,255,0.4);
+    border-bottom: 1px solid rgba(0,229,255,0.08);
+    font-weight: 400;
+  }
+
+  .results-table td {
+    padding: 11px 14px;
+    border-bottom: 1px solid rgba(0,229,255,0.05);
+    color: rgba(0,229,255,0.8);
+    transition: background 0.15s;
+  }
+
+  .results-table tr:hover td { background: rgba(0,229,255,0.04); }
+
+  .port-open { color: #00ff88; }
+  .port-closed { color: rgba(255,68,68,0.7); }
+  .port-filtered { color: #ffd700; }
+
+  .risk-badge {
+    font-size: 10px;
+    padding: 2px 8px;
+    letter-spacing: 1px;
+    font-family: 'Rajdhani', sans-serif;
+    font-weight: 700;
+  }
+
+  .risk-high { background: rgba(255,68,68,0.15); color: #ff4444; border: 1px solid rgba(255,68,68,0.3); }
+  .risk-medium { background: rgba(255,215,0,0.1); color: #ffd700; border: 1px solid rgba(255,215,0,0.3); }
+  .risk-low { background: rgba(0,255,136,0.1); color: #00ff88; border: 1px solid rgba(0,255,136,0.3); }
+
+  /* Sidebar */
+  .sidebar { display: flex; flex-direction: column; gap: 16px; }
+
+  .side-card {
+    background: rgba(0,229,255,0.03);
+    border: 1px solid rgba(0,229,255,0.12);
+  }
+
+  /* Radar */
+  .radar-container {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .radar-svg { filter: drop-shadow(0 0 8px rgba(0,229,255,0.3)); }
+
+  /* Alerts */
+  .alerts-list { padding: 8px 0; max-height: 240px; overflow-y: auto; }
+
+  .alert-item {
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(0,229,255,0.05);
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    font-size: 11px;
+    line-height: 1.5;
+    animation: fadeIn 0.4s ease;
+  }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+
+  .alert-dot { width: 6px; height: 6px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+  .alert-high .alert-dot { background: #ff4444; box-shadow: 0 0 6px #ff4444; }
+  .alert-medium .alert-dot { background: #ffd700; box-shadow: 0 0 6px #ffd700; }
+  .alert-low .alert-dot { background: #00ff88; box-shadow: 0 0 6px #00ff88; }
+
+  .alert-high .alert-text { color: rgba(255,100,100,0.9); }
+  .alert-medium .alert-text { color: rgba(255,215,0,0.9); }
+  .alert-low .alert-text { color: rgba(0,255,136,0.8); }
+
+  .empty-state {
+    padding: 32px;
+    text-align: center;
+    color: rgba(0,229,255,0.25);
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+
+  .scan-anim {
+    animation: scanLine 1.5s linear infinite;
+  }
+
+  @keyframes scanLine {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+  }
+
+  @media (max-width: 900px) {
+    .stats-row { grid-template-columns: repeat(2,1fr); }
+    .main-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 500px) {
+    .stats-row { grid-template-columns: 1fr 1fr; }
+  }
+`;
+
+// Simulated scan data
+const SERVICES = {
+  21: "FTP", 22: "SSH", 23: "Telnet", 25: "SMTP", 53: "DNS",
+  80: "HTTP", 110: "POP3", 143: "IMAP", 443: "HTTPS", 445: "SMB",
+  3306: "MySQL", 3389: "RDP", 5432: "PostgreSQL", 6379: "Redis",
+  8080: "HTTP-Alt", 8443: "HTTPS-Alt", 27017: "MongoDB"
+};
+
+const RISK_MAP = {
+  21: "high", 23: "high", 445: "high", 3389: "high",
+  3306: "medium", 27017: "medium", 6379: "medium",
+  25: "medium", 110: "medium", 143: "medium",
+  22: "low", 53: "low", 80: "low", 443: "low",
+  8080: "low", 8443: "low", 5432: "medium"
+};
+
+const LOG_MESSAGES = [
+  msg => `[SYN] Sending SYN packet to ${msg}`,
+  msg => `[ACK] Received ACK from ${msg}`,
+  msg => `[SCAN] Probing port range 1-1024 on ${msg}`,
+  msg => `[INFO] Resolving hostname for ${msg}`,
+  msg => `[WARN] Possible firewall detected on ${msg}`,
+  msg => `[DATA] Fingerprinting OS on ${msg}`,
+  msg => `[INFO] Banner grabbing port 22 on ${msg}`,
+  msg => `[SUCCESS] Host ${msg} is up`,
+];
+
+function randInt(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
+function randEl(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function generateHostResult(ip) {
+  const ports = Object.keys(SERVICES).map(Number);
+  const openPorts = ports.filter(() => Math.random() > 0.55);
+  return {
+    ip,
+    hostname: `host-${ip.split('.').pop()}.local`,
+    os: randEl(["Linux 5.x", "Windows Server 2022", "Ubuntu 22.04", "CentOS 8", "Debian 11"]),
+    latency: randInt(1, 120) + "ms",
+    ports: openPorts.map(p => ({
+      port: p,
+      service: SERVICES[p],
+      state: "open",
+      risk: RISK_MAP[p] || "low",
+    }))
+  };
+}
+
+function RadarSVG({ scanning }) {
+  const rings = [80, 60, 40, 20];
+  const dots = [
+    { cx: 100 + 35, cy: 100 - 42, r: 3, color: "#ff4444" },
+    { cx: 100 - 55, cy: 100 + 20, r: 2.5, color: "#ffd700" },
+    { cx: 100 + 22, cy: 100 + 60, r: 2, color: "#00ff88" },
+    { cx: 100 - 25, cy: 100 - 65, r: 2, color: "#00ff88" },
+    { cx: 100 + 68, cy: 100 + 10, r: 2.5, color: "#ffd700" },
+  ];
+  return (
+    <svg width="200" height="200" viewBox="0 0 200 200" className="radar-svg">
+      {rings.map(r => (
+        <circle key={r} cx="100" cy="100" r={r}
+          fill="none" stroke="rgba(0,229,255,0.12)" strokeWidth="1" />
+      ))}
+      <line x1="100" y1="20" x2="100" y2="180" stroke="rgba(0,229,255,0.08)" strokeWidth="1" />
+      <line x1="20" y1="100" x2="180" y2="100" stroke="rgba(0,229,255,0.08)" strokeWidth="1" />
+      <line x1="43" y1="43" x2="157" y2="157" stroke="rgba(0,229,255,0.06)" strokeWidth="1" />
+      <line x1="157" y1="43" x2="43" y2="157" stroke="rgba(0,229,255,0.06)" strokeWidth="1" />
+      {scanning && (
+        <g className="scan-anim" style={{ transformOrigin: "100px 100px" }}>
+          <path d="M100,100 L180,100 A80,80 0 0,1 100,20 Z"
+            fill="rgba(0,229,255,0.06)" />
+          <line x1="100" y1="100" x2="180" y2="100"
+            stroke="#00e5ff" strokeWidth="1.5" opacity="0.8" />
+        </g>
+      )}
+      {dots.map((d, i) => (
+        <g key={i}>
+          <circle cx={d.cx} cy={d.cy} r={d.r + 3} fill={d.color} opacity="0.15" />
+          <circle cx={d.cx} cy={d.cy} r={d.r} fill={d.color}
+            style={{ filter: `drop-shadow(0 0 4px ${d.color})` }} />
+        </g>
+      ))}
+      <circle cx="100" cy="100" r="4" fill="#00e5ff"
+        style={{ filter: "drop-shadow(0 0 6px #00e5ff)" }} />
+    </svg>
+  );
+}
+
+export default function NetworkScanner() {
+  const [target, setTarget] = useState("192.168.1.0/24");
+  const [portRange, setPortRange] = useState("1-1024");
+  const [scanning, setScanning] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [logs, setLogs] = useState([]);
+  const [results, setResults] = useState([]);
+  const [alerts, setAlerts] = useState([]);
+  const [stats, setStats] = useState({ hosts: 0, open: 0, filtered: 0, high: 0 });
+  const [time, setTime] = useState(new Date());
+  const logRef = useRef(null);
+  const intervalRef = useRef(null);
+  const stepRef = useRef(0);
+
+  useEffect(() => {
+    const t = setInterval(() => setTime(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
+  }, [logs]);
+
+  const addLog = (msg, type = "") =>
+    setLogs(prev => [...prev.slice(-60), { msg, type, id: Date.now() + Math.random() }]);
+
+  const startScan = () => {
+    setScanning(true);
+    setProgress(0);
+    setResults([]);
+    setAlerts([]);
+    setStats({ hosts: 0, open: 0, filtered: 0, high: 0 });
+    setLogs([]);
+    stepRef.current = 0;
+
+    const subnet = target.includes("/") ? target.split("/")[0].split(".").slice(0, 3).join(".") : target.split(".").slice(0, 3).join(".");
+    const hosts = Array.from({ length: 6 }, (_, i) => `${subnet}.${randInt(1, 254)}`);
+    const totalSteps = hosts.length * 5;
+
+    addLog(`[INIT] Starting scan on ${target} | ports: ${portRange}`, "success");
+
+    intervalRef.current = setInterval(() => {
+      stepRef.current++;
+      const pct = Math.min(100, Math.round((stepRef.current / totalSteps) * 100));
+      setProgress(pct);
+
+      const hostIdx = Math.floor((stepRef.current - 1) / 5);
+      const ip = hosts[hostIdx] || hosts[hosts.length - 1];
+      const logFn = randEl(LOG_MESSAGES);
+      const ltype = Math.random() > 0.8 ? "warn" : Math.random() > 0.9 ? "error" : "";
+      addLog(logFn(ip), ltype);
+
+      if (stepRef.current % 5 === 0 && hostIdx < hosts.length) {
+        const result = generateHostResult(ip);
+        setResults(prev => [...prev, result]);
+        const highPorts = result.ports.filter(p => p.risk === "high");
+        if (highPorts.length) {
+          setAlerts(prev => [...prev, {
+            level: "high",
+            text: `High-risk port ${highPorts[0].port}/${highPorts[0].service} open on ${ip}`,
+            id: Date.now()
+          }]);
+        } else if (result.ports.length > 3) {
+          setAlerts(prev => [...prev, {
+            level: "medium",
+            text: `${result.ports.length} open ports detected on ${ip}`,
+            id: Date.now()
+          }]);
+        } else {
+          setAlerts(prev => [...prev, {
+            level: "low",
+            text: `Host ${ip} scanned — ${result.ports.length} port(s) open`,
+            id: Date.now()
+          }]);
+        }
+        setStats(prev => ({
+          hosts: prev.hosts + 1,
+          open: prev.open + result.ports.length,
+          filtered: prev.filtered + randInt(0, 3),
+          high: prev.high + highPorts.length,
+        }));
+      }
+
+      if (pct >= 100) {
+        clearInterval(intervalRef.current);
+        setScanning(false);
+        addLog(`[DONE] Scan complete. ${hosts.length} hosts found.`, "success");
+      }
+    }, 320);
+  };
+
+  const stopScan = () => {
+    clearInterval(intervalRef.current);
+    setScanning(false);
+    addLog("[ABORT] Scan terminated by user.", "error");
+  };
+
+  const fmtTime = d => d.toTimeString().slice(0, 8);
+
+  return (
+    <>
+      <style>{style}</style>
+      <div className="scanner-root">
+        {/* Header */}
+        <div className="header">
+          <div className="logo">
+            <div className="logo-icon">⬡</div>
+            <div className="logo-text">
+              <h1>NetScan Pro</h1>
+              <p>NETWORK SECURITY SCANNER v2.4</p>
+            </div>
+          </div>
+          <div className="status-bar">
+            <div className="status-dot" />
+            <span className="status-text">{scanning ? "SCANNING" : "READY"}</span>
+            <span className="timestamp">{fmtTime(time)}</span>
+          </div>
+        </div>
+
+        {/* Controls */}
+        <div className="controls">
+          <div className="input-group">
+            <span className="input-label">Target IP / Range</span>
+            <input className="cyber-input" value={target}
+              onChange={e => setTarget(e.target.value)}
+              placeholder="192.168.1.0/24" disabled={scanning} />
+          </div>
+          <div className="input-group" style={{ maxWidth: 180 }}>
+            <span className="input-label">Port Range</span>
+            <input className="cyber-input" value={portRange}
+              onChange={e => setPortRange(e.target.value)}
+              placeholder="1-1024" disabled={scanning} />
+          </div>
+          <div className="input-group" style={{ maxWidth: 140 }}>
+            <span className="input-label">Scan Type</span>
+            <select className="cyber-input" disabled={scanning}
+              style={{ cursor: "pointer" }}>
+              <option>SYN Stealth</option>
+              <option>TCP Connect</option>
+              <option>UDP Scan</option>
+            </select>
+          </div>
+          {!scanning
+            ? <button className="btn btn-primary" onClick={startScan}>▶ SCAN</button>
+            : <button className="btn btn-danger" onClick={stopScan}>■ STOP</button>
+          }
+        </div>
+
+        {/* Stats */}
+        <div className="stats-row">
+          <div className="stat-card cyan">
+            <div className="stat-label">Hosts Found</div>
+            <div className="stat-value">{stats.hosts}</div>
+            <div className="stat-sub">ACTIVE DEVICES</div>
+          </div>
+          <div className="stat-card green">
+            <div className="stat-label">Open Ports</div>
+            <div className="stat-value">{stats.open}</div>
+            <div className="stat-sub">TOTAL EXPOSED</div>
+          </div>
+          <div className="stat-card yellow">
+            <div className="stat-label">Filtered</div>
+            <div className="stat-value">{stats.filtered}</div>
+            <div className="stat-sub">FIREWALL BLOCKED</div>
+          </div>
+          <div className="stat-card red">
+            <div className="stat-label">High Risk</div>
+            <div className="stat-value">{stats.high}</div>
+            <div className="stat-sub">CRITICAL PORTS</div>
+          </div>
+        </div>
+
+        {/* Progress */}
+        {(scanning || progress > 0) && (
+          <div className="scan-progress">
+            <div className="progress-header">
+              <span className="progress-title">SCAN PROGRESS</span>
+              <span className="progress-pct">{progress}%</span>
+            </div>
+            <div className="progress-bar">
+              <div className="progress-fill" style={{ width: progress + "%" }} />
+            </div>
+            <div className="scan-log" ref={logRef}>
+              {logs.map(l => (
+                <div key={l.id} className={`log-line ${l.type}`}>{l.msg}</div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Main Grid */}
+        <div className="main-grid">
+          {/* Results */}
+          <div className="results-panel">
+            <div className="panel-header">
+              <span className="panel-title">SCAN RESULTS</span>
+              <span className="badge">{results.length} HOSTS</span>
+            </div>
+            {results.length === 0
+              ? <div className="empty-state">[ NO DATA — INITIATE SCAN ]</div>
+              : results.map(host => (
+                <div key={host.ip}>
+                  <div style={{
+                    padding: "10px 14px",
+                    background: "rgba(0,229,255,0.05)",
+                    borderBottom: "1px solid rgba(0,229,255,0.08)",
+                    fontSize: 12,
+                    display: "flex", gap: 24, flexWrap: "wrap"
+                  }}>
+                    <span style={{ color: "#00e5ff", fontFamily: "Rajdhani, sans-serif", fontWeight: 700, fontSize: 15 }}>{host.ip}</span>
+                    <span style={{ color: "rgba(0,229,255,0.5)" }}>{host.hostname}</span>
+                    <span style={{ color: "rgba(0,229,255,0.4)" }}>OS: {host.os}</span>
+                    <span style={{ color: "rgba(0,229,255,0.4)" }}>RTT: {host.latency}</span>
+                  </div>
+                  {host.ports.length > 0 && (
+                    <table className="results-table">
+                      <thead>
+                        <tr>
+                          <th>PORT</th>
+                          <th>SERVICE</th>
+                          <th>STATE</th>
+                          <th>RISK</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {host.ports.map(p => (
+                          <tr key={p.port}>
+                            <td style={{ color: "#00e5ff" }}>{p.port}/tcp</td>
+                            <td>{p.service}</td>
+                            <td className="port-open">● open</td>
+                            <td><span className={`risk-badge risk-${p.risk}`}>{p.risk.toUpperCase()}</span></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              ))
+            }
+          </div>
+
+          {/* Sidebar */}
+          <div className="sidebar">
+            {/* Radar */}
+            <div className="side-card">
+              <div className="panel-header">
+                <span className="panel-title">NETWORK RADAR</span>
+                {scanning && <span style={{ fontSize: 10, color: "#00ff88", letterSpacing: 1 }}>● LIVE</span>}
+              </div>
+              <div className="radar-container">
+                <RadarSVG scanning={scanning} />
+              </div>
+            </div>
+
+            {/* Alerts */}
+            <div className="side-card">
+              <div className="panel-header">
+                <span className="panel-title">THREAT ALERTS</span>
+                <span className="badge">{alerts.length}</span>
+              </div>
+              {alerts.length === 0
+                ? <div className="empty-state">[ AWAITING DATA ]</div>
+                : <div className="alerts-list">
+                  {[...alerts].reverse().map(a => (
+                    <div key={a.id} className={`alert-item alert-${a.level}`}>
+                      <div className="alert-dot" />
+                      <span className="alert-text">{a.text}</span>
+                    </div>
+                  ))}
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
